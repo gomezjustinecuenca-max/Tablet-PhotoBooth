@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Tablet Photobooth Pro</title>
+  <!-- QR Code Generator Library (works online via CDN) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    /* Fullscreen Live Camera View */
+    #video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: filter 0.2s ease;
+    }
+    .mirrored {
+      transform: scaleX(-1);
+    }
+    .vignette-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 120px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.7), transparent);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .vignette-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 210px;
+      background: linear-gradient(to top, rgba(0,0,0,0.85), transparent);
+      pointer-events: none;
+      z-index: 5;
+    }
+    /* Top Bar */
+    .top-bar {
+      position: fixed;
+      top: env(safe-area-inset-top, 14px);
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      z-index: 15;
+      padding-top: 8px;
+    }
+    .pill-group {
+      display: flex;
+      gap: 4px;
+      background: rgba(28, 28, 30, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.85);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.1s ease;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.active { background: #0a84ff; color: #fff; }
+    .icon-btn {
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(28, 28, 30, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #fff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 11px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    /* Countdown & Flash */
+    #countdown {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(7rem, 25vw, 16rem);
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 8px 32px rgba(0,0,0,0.85);
+      background: rgba(0,0,0,0.28);
+      z-index: 25;
+      pointer-events: none;
+    }
+    #shot-indicator {
+      position: fixed;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      background: rgba(255, 45, 85, 0.92);
+      color: #fff;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 8px 22px;
+      border-radius: 999px;
+      z-index: 26;
+      letter-spacing: 0.5px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    }
+    #flash {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .flash-anim { animation: flashEffect 0.35s ease-out; }
+    @keyframes flashEffect {
+      0% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    /* Bottom Controls */
+    .bottom-bar {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 16px) + 12px);
+      left: 16px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      z-index: 15;
+    }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding: 6px;
+      background: rgba(28, 28, 30, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.85);
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #fff; color: #111; }
+    #capture-btn {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      border: 5px solid #fff;
+      background: #ff2d55;
+      box-shadow: 0 6px 24px rgba(0,0,0,0.55);
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+    #capture-btn:active { transform: scale(0.9); }
+    #capture-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    /* =========================================
+       STEP 2: DESIGN STUDIO OVERLAY
+       ========================================= */
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: #121214;
+      display: none;
+      flex-direction: column;
+      z-index: 40;
+      overflow: hidden;
+    }
+    .screen-header {
+      padding: calc(env(safe-area-inset-top, 12px) + 10px) 20px 12px;
+      background: #1c1c1e;
+      border-bottom: 1px solid #2c2c2e;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .screen-header h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .design-workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+      min-height: 0;
+    }
+    @media (max-width: 760px) {
+      .design-workspace {
+        flex-direction: column;
+      }
+    }
+    .preview-pane {
+      flex: 1.2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: #0a0a0c;
+      overflow: hidden;
+    }
+    #strip-preview-img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.75);
+      background: #fff;
+    }
+    .options-pane {
+      flex: 1;
+      max-width: 420px;
+      width: 100%;
+      background: #1c1c1e;
+      border-left: 1px solid #2c2c2e;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    @media (max-width: 760px) {
+      .options-pane {
+        max-width: 100%;
+        border-left: none;
+        border-top: 1px solid #2c2c2e;
+        flex: 0.9;
+      }
+    }
+    .option-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #a1a1aa;
+      margin-bottom: 8px;
+    }
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .theme-card {
+      border: 2px solid transparent;
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #2c2c2e;
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform 0.1s ease, border-color 0.2s ease;
+    }
+    .theme-card:active { transform: scale(0.97); }
+    .theme-card.active { border-color: #0a84ff; background: #1e3a5f; }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.25);
+      flex-shrink: 0;
+    }
+    .text-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #3a3a3c;
+      background: #2c2c2e;
+      color: #fff;
+      font-size: 1rem;
+      user-select: text;
+    }
+    .action-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      background: #3a3a3c;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .action-btn.primary { background: #ff2d55; }
+    .action-btn.blue { background: #0a84ff; }
+    .action-btn.green { background: #30d158; color: #000; }
+    /* =========================================
+       STEP 3: PRINT & QR CODE SHARE SCREEN
+       ========================================= */
+    .final-workspace {
+      flex: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 24px;
+      overflow-y: auto;
+      background: #0e0e10;
+    }
+    .final-preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-height: 75dvh;
+    }
+    #final-print-img {
+      max-height: 68dvh;
+      max-width: 90vw;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.8);
+      background: #fff;
+    }
+    .share-panel {
+      background: #1c1c1e;
+      border: 1px solid #2c2c2e;
+      border-radius: 20px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      text-align: center;
+    }
+    #qr-container {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 212px;
+      min-height: 212px;
+    }
+    .qr-status {
+      font-size: 0.88rem;
+      color: #a1a1aa;
+      line-height: 1.4;
+    }
+    .btn-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    canvas { display: none; }
+    /* =========================================
+       PRINT STYLESHEET (only prints the strip)
+       ========================================= */
+    @media print {
+      body * {
+        visibility: hidden !important;
+      }
+      #print-area, #print-area img {
+        visibility: visible !important;
+      }
+      #print-area {
+        position: fixed;
+        inset: 0;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        background: #fff !important;
+      }
+      #print-area img {
+        max-width: 100vw;
+        max-height: 100vh;
+        object-fit: contain;
+      }
+    }
+    #print-area { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Hidden print target -->
+  <div id="print-area">
+    <img id="print-only-img" alt="Print Strip" />
+  </div>
+  <!-- Live Fullscreen Camera -->
+  <video id="video" class="mirrored" autoplay playsinline muted></video>
+  <div class="vignette-top"></div>
+  <div class="vignette-bottom"></div>
+  <!-- Top Controls -->
+  <div class="top-bar">
+    <div class="pill-group">
+      <button id="mode-6" class="pill-btn active">6 Photos</button>
+      <button id="mode-8" class="pill-btn">8 Photos</button>
+    </div>
+    <div class="pill-group">
+      <button id="timer-10" class="pill-btn active">10s Timer</button>
+      <button id="timer-5" class="pill-btn">5s</button>
+      <button id="timer-3" class="pill-btn">3s</button>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button id="switch-cam" class="icon-btn">🔄 Flip</button>
+      <button id="fullscreen-btn" class="icon-btn">⛶ Fullscreen</button>
+    </div>
+  </div>
+  <!-- Countdown & Flash -->
+  <div id="shot-indicator">Photo 1 of 6</div>
+  <div id="countdown">10</div>
+  <div id="flash"></div>
+  <!-- Bottom Controls -->
+  <div class="bottom-bar">
+    <div class="filters">
+      <button data-filter="none" class="filter-btn active">Normal</button>
+      <button data-filter="grayscale(100%)" class="filter-btn">B&amp;W</button>
+      <button data-filter="sepia(85%)" class="filter-btn">Sepia</button>
+      <button data-filter="contrast(1.2) saturate(1.3)" class="filter-btn">Vivid</button>
+      <button data-filter="sepia(35%) contrast(1.1) brightness(1.06)" class="filter-btn">Vintage</button>
+    </div>
+    <button id="capture-btn" aria-label="Start Photobooth"></button>
+  </div>
+  <!-- =====================================
+       STEP 2: CHOOSE STRIP DESIGN
+       ===================================== -->
+  <div id="design-screen" class="overlay-screen">
+    <div class="screen-header">
+      <button id="retake-all-btn" class="action-btn">↺ Retake</button>
+      <h2>Choose Strip Design</h2>
+      <button id="to-print-btn" class="action-btn primary">Next: Print &amp; QR →</button>
+    </div>
+    <div class="design-workspace">
+      <div class="preview-pane">
+        <img id="strip-preview-img" alt="Strip Preview" />
+      </div>
+      <div class="options-pane">
+        <div>
+          <div class="option-label">Frame Theme</div>
+          <div class="theme-grid" id="theme-grid">
+            <button class="theme-card active" data-theme="classic-white">
+              <span class="swatch" style="background:#ffffff;"></span> Classic White
+            </button>
+            <button class="theme-card" data-theme="midnight-black">
+              <span class="swatch" style="background:#111111;"></span> Midnight Black
+            </button>
+            <button class="theme-card" data-theme="pastel-pink">
+              <span class="swatch" style="background:#ffd6e0;"></span> Pastel Pink
+            </button>
+            <button class="theme-card" data-theme="retro-film">
+              <span class="swatch" style="background:#2b2118;"></span> Retro Film
+            </button>
+            <button class="theme-card" data-theme="party-neon">
+              <span class="swatch" style="background:linear-gradient(135deg,#ff00cc,#333399);"></span> Party Neon
+            </button>
+            <button class="theme-card" data-theme="gold-elegance">
+              <span class="swatch" style="background:linear-gradient(135deg,#f5e6ca,#d4af37);"></span> Gold Luxe
+            </button>
+          </div>
+        </div>
+        <div>
+          <div class="option-label">Layout Style</div>
+          <div style="display:flex; gap:8px;">
+            <button id="layout-grid" class="action-btn blue" style="flex:1;">2-Column Grid</button>
+            <button id="layout-strip" class="action-btn" style="flex:1;">Classic Tall Strip</button>
+          </div>
+        </div>
+        <div>
+          <div class="option-label">Event / Footer Text</div>
+          <input id="footer-text-input" class="text-input" type="text" value="PHOTOBOOTH" maxlength="36" placeholder="e.g., Sarah's 18th Birthday" />
+        </div>
+        <label style="display:flex; align-items:center; gap:10px; font-size:0.95rem; cursor:pointer;">
+          <input id="show-date-toggle" type="checkbox" checked style="width:20px; height:20px;" />
+          Show today's date stamp
+        </label>
+      </div>
+    </div>
+  </div>
+  <!-- =====================================
+       STEP 3: PRINT & QR CODE
+       ===================================== -->
+  <div id="final-screen" class="overlay-screen">
+    <div class="screen-header">
+      <button id="back-to-design-btn" class="action-btn">← Edit Design</button>
+      <h2>Print &amp; Save Soft Copy</h2>
+      <button id="new-session-btn" class="action-btn blue">Done / New</button>
+    </div>
+    <div class="final-workspace">
+      <div class="final-preview-box">
+        <img id="final-print-img" alt="Final Photobooth Strip" />
+      </div>
+      <div class="share-panel">
+        <h3 style="font-size:1.15rem;">Scan QR to Save on Phone</h3>
+        <div id="qr-container"></div>
+        <p id="qr-status" class="qr-status">Generating shareable QR code...</p>
+        <div class="btn-stack">
+          <button id="print-btn" class="action-btn primary">🖨️ Print Photo Strip</button>
+          <button id="download-btn" class="action-btn green">⬇ Download Soft Copy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <canvas id="canvas"></canvas>
+  <script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const countdownEl = document.getElementById('countdown');
+    const shotIndicator = document.getElementById('shot-indicator');
+    const flashEl = document.getElementById('flash');
+    const captureBtn = document.getElementById('capture-btn');
+    const switchCamBtn = document.getElementById('switch-cam');
+    const fullscreenBtn = document.getElementById('fullscreen-btn');
+    const mode6Btn = document.getElementById('mode-6');
+    const mode8Btn = document.getElementById('mode-8');
+    const timer10Btn = document.getElementById('timer-10');
+    const timer5Btn = document.getElementById('timer-5');
+    const timer3Btn = document.getElementById('timer-3');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const designScreen = document.getElementById('design-screen');
+    const stripPreviewImg = document.getElementById('strip-preview-img');
+    const themeCards = document.querySelectorAll('.theme-card');
+    const layoutGridBtn = document.getElementById('layout-grid');
+    const layoutStripBtn = document.getElementById('layout-strip');
+    const footerTextInput = document.getElementById('footer-text-input');
+    const showDateToggle = document.getElementById('show-date-toggle');
+    const retakeAllBtn = document.getElementById('retake-all-btn');
+    const toPrintBtn = document.getElementById('to-print-btn');
+    const finalScreen = document.getElementById('final-screen');
+    const finalPrintImg = document.getElementById('final-print-img');
+    const printOnlyImg = document.getElementById('print-only-img');
+    const qrContainer = document.getElementById('qr-container');
+    const qrStatus = document.getElementById('qr-status');
+    const printBtn = document.getElementById('print-btn');
+    const downloadBtn = document.getElementById('download-btn');
+    const backToDesignBtn = document.getElementById('back-to-design-btn');
+    const newSessionBtn = document.getElementById('new-session-btn');
+    let currentStream = null;
+    let facingMode = 'user';
+    let currentFilter = 'none';
+    let totalShots = 6;
+    let timerSeconds = 10;
+    let capturedFrames = [];
+    let selectedTheme = 'classic-white';
+    let selectedLayout = 'grid'; // 'grid' (2 cols) or 'strip' (1 col)
+    let finalDataUrl = '';
+    // Start Camera
+    async function startCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+      }
+      try {
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
+          },
+          audio: false
+        });
+        video.srcObject = currentStream;
+        video.classList.toggle('mirrored', facingMode === 'user');
+      } catch (err) {
+        alert('Camera access failed. Make sure you are on HTTPS and allowed camera permissions.\n\nError: ' + err.message);
+      }
+    }
+    // Fullscreen
+    fullscreenBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        const el = document.documentElement;
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    });
+    document.addEventListener('fullscreenchange', () => {
+      fullscreenBtn.textContent = document.fullscreenElement ? '✕ Exit Full' : '⛶ Fullscreen';
+    });
+    // Mode & Timer Controls
+    mode6Btn.addEventListener('click', () => {
+      totalShots = 6;
+      mode6Btn.classList.add('active');
+      mode8Btn.classList.remove('active');
+    });
+    mode8Btn.addEventListener('click', () => {
+      totalShots = 8;
+      mode8Btn.classList.add('active');
+      mode6Btn.classList.remove('active');
+    });
+    function setTimer(sec, activeBtn) {
+      timerSeconds = sec;
+      [timer10Btn, timer5Btn, timer3Btn].forEach(b => b.classList.remove('active'));
+      activeBtn.classList.add('active');
+    }
+    timer10Btn.addEventListener('click', () => setTimer(10, timer10Btn));
+    timer5Btn.addEventListener('click', () => setTimer(5, timer5Btn));
+    timer3Btn.addEventListener('click', () => setTimer(3, timer3Btn));
+    filterButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        video.style.filter = currentFilter;
+      });
+    });
+    switchCamBtn.addEventListener('click', () => {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      startCamera();
+    });
+    // Countdown & Flash
+    function runCountdown(seconds) {
+      return new Promise(resolve => {
+        let count = seconds;
+        countdownEl.style.display = 'flex';
+        countdownEl.textContent = count;
+        const interval = setInterval(() => {
+          count--;
+          if (count > 0) {
+            countdownEl.textContent = count;
+          } else {
+            clearInterval(interval);
+            countdownEl.style.display = 'none';
+            resolve();
+          }
+        }, 1000);
+      });
+    }
+    function triggerFlash() {
+      flashEl.classList.remove('flash-anim');
+      void flashEl.offsetWidth;
+      flashEl.classList.add('flash-anim');
+    }
+    function captureFrame() {
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const targetRatio = 4 / 3;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (vw / vh > targetRatio) {
+        sw = vh * targetRatio;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / targetRatio;
+        sy = (vh - sh) / 2;
+      }
+      const frameCanvas = document.createElement('canvas');
+      frameCanvas.width = 640;
+      frameCanvas.height = 480;
+      const fCtx = frameCanvas.getContext('2d');
+      fCtx.filter = currentFilter;
+      if (facingMode === 'user') {
+        fCtx.translate(frameCanvas.width, 0);
+        fCtx.scale(-1, 1);
+      }
+      fCtx.drawImage(video, sx, sy, sw, sh, 0, 0, frameCanvas.width, frameCanvas.height);
+      return frameCanvas;
+    }
+    // Start Capture Session
+    captureBtn.addEventListener('click', async () => {
+      captureBtn.disabled = true;
+      capturedFrames = [];
+      shotIndicator.style.display = 'block';
+      for (let i = 0; i < totalShots; i++) {
+        shotIndicator.textContent = `Photo ${i + 1} of ${totalShots}`;
+        await runCountdown(timerSeconds);
+        triggerFlash();
+        capturedFrames.push(captureFrame());
+      }
+      shotIndicator.style.display = 'none';
+      captureBtn.disabled = false;
+      // Move to Design Studio
+      renderStrip();
+      designScreen.style.display = 'flex';
+    });
+    // Render Strip with Selected Theme & Layout
+    function renderStrip() {
+      const cols = selectedLayout === 'grid' ? 2 : 1;
+      const rows = Math.ceil(capturedFrames.length / cols);
+      const photoW = selectedLayout === 'grid' ? 480 : 520;
+      const photoH = Math.round(photoW * 3 / 4);
+      const pad = 26;
+      const footerH = 96;
+      canvas.width = (cols * photoW) + ((cols + 1) * pad);
+      canvas.height = (rows * photoH) + ((rows + 1) * pad) + footerH;
+      // Theme backgrounds
+      let textColor = '#222222';
+      let subTextColor = '#666666';
+      if (selectedTheme === 'classic-white') {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      } else if (selectedTheme === 'midnight-black') {
+        ctx.fillStyle = '#111113';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        textColor = '#ffffff';
+        subTextColor = '#aaaaaa';
+      } else if (selectedTheme === 'pastel-pink') {
+        ctx.fillStyle = '#ffd6e0';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        textColor = '#7d1e42';
+        subTextColor = '#a63e64';
+      } else if (selectedTheme === 'retro-film') {
+        ctx.fillStyle = '#241b15';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        textColor = '#f4d6a0';
+        subTextColor = '#c2a06c';
+      } else if (selectedTheme === 'party-neon') {
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#ff00cc');
+        grad.addColorStop(1, '#333399');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        textColor = '#ffffff';
+        subTextColor = '#ffe6fa';
+      } else if (selectedTheme === 'gold-elegance') {
+        const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        grad.addColorStop(0, '#fff7e6');
+        grad.addColorStop(1, '#e8cfa0');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        textColor = '#5c4014';
+        subTextColor = '#8c6930';
+      }
+      // Draw photos
+      capturedFrames.forEach((frame, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const x = pad + col * (photoW + pad);
+        const y = pad + row * (photoH + pad);
+        // Retro film sprocket dots on edges
+        if (selectedTheme === 'retro-film') {
+          ctx.fillStyle = '#f4d6a0';
+          ctx.globalAlpha = 0.25;
+          ctx.fillRect(x - 14, y + 20, 8, 16);
+          ctx.fillRect(x - 14, y + photoH - 36, 8, 16);
+          ctx.globalAlpha = 1;
+        }
+        // Photo border for Gold Luxe
+        if (selectedTheme === 'gold-elegance') {
+          ctx.fillStyle = '#c9a24b';
+          ctx.fillRect(x - 4, y - 4, photoW + 8, photoH + 8);
+        }
+        ctx.drawImage(frame, x, y, photoW, photoH);
+      });
+      // Footer text
+      const titleText = (footerTextInput.value || 'PHOTOBOOTH').toUpperCase();
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(titleText, canvas.width / 2, canvas.height - (showDateToggle.checked ? 50 : 38));
+      if (showDateToggle.checked) {
+        ctx.fillStyle = subTextColor;
+        ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        const today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+        ctx.fillText(today, canvas.width / 2, canvas.height - 22);
+      }
+      finalDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      stripPreviewImg.src = finalDataUrl;
+    }
+    // Design Controls Listeners
+    themeCards.forEach(card => {
+      card.addEventListener('click', () => {
+        themeCards.forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        selectedTheme = card.dataset.theme;
+        renderStrip();
+      });
+    });
+    layoutGridBtn.addEventListener('click', () => {
+      selectedLayout = 'grid';
+      layoutGridBtn.classList.add('blue');
+      layoutStripBtn.classList.remove('blue');
+      renderStrip();
+    });
+    layoutStripBtn.addEventListener('click', () => {
+      selectedLayout = 'strip';
+      layoutStripBtn.classList.add('blue');
+      layoutGridBtn.classList.remove('blue');
+      renderStrip();
+    });
+    footerTextInput.addEventListener('input', renderStrip);
+    showDateToggle.addEventListener('change', renderStrip);
+    retakeAllBtn.addEventListener('click', () => {
+      designScreen.style.display = 'none';
+    });
+    // Move to Print & QR Code Screen
+    toPrintBtn.addEventListener('click', async () => {
+      finalPrintImg.src = finalDataUrl;
+      printOnlyImg.src = finalDataUrl;
+      designScreen.style.display = 'none';
+      finalScreen.style.display = 'flex';
+      await generateShareableQR();
+    });
+    backToDesignBtn.addEventListener('click', () => {
+      finalScreen.style.display = 'none';
+      designScreen.style.display = 'flex';
+    });
+    newSessionBtn.addEventListener('click', () => {
+      finalScreen.style.display = 'none';
+    });
+    printBtn.addEventListener('click', () => {
+      window.print();
+    });
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = `photobooth-${Date.now()}.jpg`;
+      link.href = finalDataUrl;
+      link.click();
+    });
+    // Upload image temporarily to get a public link for the QR code
+    async function generateShareableQR() {
+      qrContainer.innerHTML = '';
+      qrStatus.textContent = 'Uploading soft copy & generating QR code...';
+      try {
+        const blob = await (await fetch(finalDataUrl)).blob();
+        const formData = new FormData();
+        formData.append('reqtype', 'fileupload');
+        formData.append('time', '24h'); // Temporary 24-hour link
+        formData.append('fileToUpload', blob, `photobooth-${Date.now()}.jpg`);
+        const response = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', {
+          method: 'POST',
+          body: formData
+        });
+        if (!response.ok) throw new Error('Upload failed');
+        const imageUrl = (await response.text()).trim();
+        if (!imageUrl.startsWith('http')) throw new Error('Invalid upload URL');
+        new QRCode(qrContainer, {
+          text: imageUrl,
+          width: 180,
+          height: 180,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        qrStatus.textContent = 'Point your phone camera at the QR code to open and save your soft copy (link active for 24 hours).';
+      } catch (err) {
+        // Fallback if network blocks upload (e.g. offline or CORS)
+        qrContainer.innerHTML = '<div style="color:#333; font-size:0.9rem; padding:12px;">QR upload unavailable on this network.<br><br>Tap <b>Download Soft Copy</b> below to save directly to this device.</div>';
+        qrStatus.textContent = 'Could not connect to temporary image host. You can still print or download the soft copy directly.';
+      }
+    }
+    startCamera();
+  </script>
+</body>
+</html>
