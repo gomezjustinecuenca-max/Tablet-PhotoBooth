@@ -6,7 +6,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Cloudy Photobooth 3D</title>
+  <title>Just-Clickit Photo booth</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -17,7 +17,7 @@
       --blue-accent: #0284c7;
       --blue-deep: #0c4a6e;
       --glass: rgba(255, 255, 255, 0.72);
-      --glass-strong: rgba(255, 255, 255, 0.88);
+      --glass-strong: rgba(255, 255, 255, 0.9);
       --shadow-3d: 0 12px 30px rgba(2, 132, 199, 0.22), 0 4px 10px rgba(255, 255, 255, 0.8) inset;
     }
 
@@ -98,6 +98,68 @@
       50% { transform: translateY(-18px) rotateY(16deg) rotateZ(6deg) scale(1.08); }
     }
 
+    /* Looping Mouse Click Animation on Badge */
+    .click-badge {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: var(--glass-strong);
+      border: 2px solid #fff;
+      box-shadow: var(--shadow-3d);
+      font-weight: 900;
+      font-size: 1.08rem;
+      color: var(--blue-accent);
+      margin-bottom: 14px;
+      animation: badgePulse 2s ease-in-out infinite;
+    }
+
+    .click-cursor-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+    }
+
+    .click-ring {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 3px solid #0284c7;
+      opacity: 0;
+      animation: rippleClick 1.6s ease-out infinite;
+    }
+
+    .mouse-icon {
+      font-size: 1.35rem;
+      display: inline-block;
+      transform-origin: top left;
+      animation: mouseClickLoop 1.6s ease-in-out infinite;
+    }
+
+    @keyframes mouseClickLoop {
+      0%, 100% { transform: translate(6px, 6px) scale(1); }
+      35% { transform: translate(0, 0) scale(1); }
+      48% { transform: translate(0, 2px) scale(0.84); }
+      62% { transform: translate(0, 0) scale(1.04); }
+    }
+
+    @keyframes rippleClick {
+      0%, 40% { transform: scale(0.5); opacity: 0; }
+      48% { transform: scale(0.7); opacity: 0.95; }
+      85%, 100% { transform: scale(2.4); opacity: 0; }
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      48% { transform: translateY(2px) scale(0.985); }
+    }
+
     /* =========================================
        SHARED 3D BUTTONS & CARDS
     ========================================= */
@@ -156,21 +218,6 @@
       justify-content: center;
       padding: 20px;
       overflow-y: auto;
-    }
-
-    .hero-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 22px;
-      border-radius: 999px;
-      background: var(--glass-strong);
-      box-shadow: var(--shadow-3d);
-      font-weight: 800;
-      font-size: 0.95rem;
-      color: var(--blue-accent);
-      margin-bottom: 12px;
-      animation: float3d 5s ease-in-out infinite;
     }
 
     .hero-title {
@@ -238,15 +285,17 @@
       display: grid;
       gap: 5px;
     }
-    .sample-frame.s4 {
-      grid-template-columns: 1fr;
-      width: 68px;
-    }
-    .sample-frame.s6 {
-      grid-template-columns: repeat(2, 1fr);
+    .sample-frame.s4-duo {
+      grid-template-columns: 1fr 1fr;
       width: 112px;
+      gap: 6px;
     }
-    .sample-frame.s8 {
+    .sample-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 3px;
+    }
+    .sample-frame.s6, .sample-frame.s8 {
       grid-template-columns: repeat(2, 1fr);
       width: 112px;
     }
@@ -257,9 +306,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
     }
-    .sample-frame.s4 .sample-slot { aspect-ratio: 4 / 2.6; }
+    .sample-frame.s4-duo .sample-slot { aspect-ratio: 4 / 2.5; font-size: 0.58rem; }
 
     .sample-title {
       font-size: 1.12rem;
@@ -267,7 +316,7 @@
       color: var(--blue-deep);
     }
     .sample-desc {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: #0369a1;
       text-align: center;
       font-weight: 600;
@@ -315,7 +364,7 @@
     }
 
     /* =========================================
-       STEP 1: SPLIT-SCREEN BOOTH (CAMERA LEFT, MENU RIGHT)
+       STEP 1: SPLIT-SCREEN BOOTH
     ========================================= */
     #booth-screen {
       position: fixed;
@@ -358,7 +407,7 @@
       position: absolute;
       top: 14px;
       left: 14px;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.88);
       color: var(--blue-deep);
       font-weight: 800;
       font-size: 0.88rem;
@@ -389,19 +438,9 @@
       .menu-pane { max-width: 100%; flex: 1; }
     }
 
-    /* Fullscreen capture mode hides menu & expands camera */
-    #booth-screen.fullscreen-active {
-      padding: 0;
-      gap: 0;
-    }
-    #booth-screen.fullscreen-active .menu-pane {
-      display: none;
-    }
-    #booth-screen.fullscreen-active .camera-pane {
-      flex: 1;
-      border-radius: 0;
-      border: none;
-    }
+    #booth-screen.fullscreen-active { padding: 0; gap: 0; }
+    #booth-screen.fullscreen-active .menu-pane { display: none; }
+    #booth-screen.fullscreen-active .camera-pane { flex: 1; border-radius: 0; border: none; }
 
     .menu-section-title {
       font-size: 0.8rem;
@@ -412,12 +451,7 @@
       margin-bottom: 8px;
     }
 
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip-btn {
       border: 2px solid #bae6fd;
       background: #f0f9ff;
@@ -513,12 +547,7 @@
       box-shadow: 0 16px 36px rgba(2, 132, 199, 0.28);
       background: #fff;
     }
-    .review-actions {
-      display: flex;
-      gap: 14px;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
+    .review-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 
     /* =========================================
        STEP 2 & 3: DESIGN STUDIO & PRINT / QR
@@ -604,10 +633,7 @@
       font-weight: 700;
       font-size: 0.88rem;
     }
-    .theme-card.active {
-      border-color: #0284c7;
-      background: #bae6fd;
-    }
+    .theme-card.active { border-color: #0284c7; background: #bae6fd; }
     .swatch { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(2, 132, 199, 0.25); flex-shrink: 0; }
     .text-input {
       width: 100%;
@@ -667,19 +693,273 @@
     .qr-status { font-size: 0.86rem; color: #0369a1; line-height: 1.4; font-weight: 600; }
     .btn-stack { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 
+    /* =========================================
+       PRINT PREVIEW MODAL (3.5 x 5 in, 2 Copies)
+    ========================================= */
+    #print-preview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(12, 74, 110, 0.52);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .preview-modal-card {
+      width: 100%;
+      max-width: 660px;
+      background: linear-gradient(160deg, #f0f9ff 0%, #e0f2fe 100%);
+      border: 3px solid #fff;
+      border-radius: 30px;
+      padding: 22px;
+      box-shadow: 0 24px 48px rgba(2, 132, 199, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .paper-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .meta-pill {
+      background: #fff;
+      border: 2px solid #bae6fd;
+      color: var(--blue-deep);
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .sheet-pair {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      width: 100%;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.65);
+      border-radius: 20px;
+      border: 2px dashed #7dd3fc;
+    }
+    .sheet-mock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .sheet-mock img {
+      width: 148px;
+      height: 211px; /* 3.5 x 5 aspect ratio */
+      object-fit: contain;
+      background: #fff;
+      border-radius: 6px;
+      border: 2px solid #bae6fd;
+      box-shadow: 0 10px 20px rgba(2, 132, 199, 0.22);
+    }
+    .sheet-mock span {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #0369a1;
+    }
+
+    /* =========================================
+       3D PRINTER ANIMATION OVERLAY (Printing / Printed)
+    ========================================= */
+    #printer-3d-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(186, 230, 253, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 18px;
+      perspective: 1000px;
+    }
+    .printer-scene {
+      position: relative;
+      width: 240px;
+      height: 260px;
+      transform-style: preserve-3d;
+      transform: rotateX(12deg) rotateY(-8deg);
+      animation: printerHover 3.2s ease-in-out infinite;
+    }
+    @keyframes printerHover {
+      0%, 100% { transform: rotateX(12deg) rotateY(-8deg) translateY(0); }
+      50% { transform: rotateX(8deg) rotateY(8deg) translateY(-6px); }
+    }
+    .printer-body {
+      position: relative;
+      width: 240px;
+      height: 118px;
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+      border-radius: 26px;
+      border: 3px solid #fff;
+      box-shadow: 0 18px 0 #7dd3fc, 0 28px 40px rgba(2, 132, 199, 0.3);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .printer-top-slot {
+      width: 148px;
+      height: 12px;
+      border-radius: 999px;
+      background: #0c4a6e;
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.4);
+    }
+    .printer-brand {
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: var(--blue-accent);
+      text-transform: uppercase;
+    }
+    .printer-leds {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .led {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+      animation: ledBlink 0.7s ease-in-out infinite alternate;
+    }
+    .led.green { background: #22c55e; box-shadow: 0 0 12px #22c55e; animation: none; }
+    @keyframes ledBlink { from { opacity: 0.4; } to { opacity: 1; } }
+
+    .printer-exit-slot {
+      position: absolute;
+      bottom: 8px;
+      width: 170px;
+      height: 10px;
+      border-radius: 999px;
+      background: #082f49;
+    }
+    .paper-eject-mask {
+      position: relative;
+      width: 150px;
+      height: 190px;
+      margin: -14px auto 0;
+      overflow: hidden;
+      z-index: 2;
+    }
+    .ejected-sheet {
+      width: 140px;
+      height: 185px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 6px;
+      border: 2px solid #bae6fd;
+      padding: 5px;
+      box-shadow: 0 12px 24px rgba(2, 132, 199, 0.25);
+      transform: translateY(-100%);
+    }
+    .ejected-sheet img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .ejected-sheet.printing {
+      animation: feedOut 2.6s ease-out forwards;
+    }
+    @keyframes feedOut {
+      0% { transform: translateY(-95%); }
+      35% { transform: translateY(-55%); }
+      70% { transform: translateY(-20%); }
+      100% { transform: translateY(0%); }
+    }
+    .printer-status-title {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--blue-deep);
+    }
+    .printer-status-sub {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: #0369a1;
+      max-width: 380px;
+    }
+
     canvas { display: none; }
 
+    /* =========================================
+       PRINT STYLESHEET: 3.5 x 5 INCHES, 2 COPIES
+    ========================================= */
+    @page {
+      size: 3.5in 5in;
+      margin: 0;
+    }
     @media print {
-      body * { visibility: hidden !important; }
-      #print-area, #print-area img { visibility: visible !important; }
-      #print-area { position: fixed; inset: 0; display: flex !important; align-items: center; justify-content: center; background: #fff !important; }
-      #print-area img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
+      html, body {
+        width: 3.5in !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+      }
+      body > *:not(#print-area) {
+        display: none !important;
+        visibility: hidden !important;
+      }
+      #print-area {
+        display: block !important;
+        visibility: visible !important;
+        position: static !important;
+        width: 3.5in !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .print-page {
+        width: 3.5in !important;
+        height: 5in !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: #fff !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        overflow: hidden !important;
+      }
+      .print-page:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+      .print-page img {
+        width: 3.5in !important;
+        height: 5in !important;
+        object-fit: contain !important;
+        display: block !important;
+      }
     }
     #print-area { display: none; }
   </style>
 </head>
 <body>
-  <div id="print-area"><img id="print-only-img" alt="Print Strip" /></div>
+  <!-- Hidden print target: 2 copies sized 3.5 x 5 inches -->
+  <div id="print-area">
+    <div class="print-page"><img id="print-copy-1" alt="Print Copy 1" /></div>
+    <div class="print-page"><img id="print-copy-2" alt="Print Copy 2" /></div>
+  </div>
 
   <!-- Floating 3D Sky Background -->
   <div class="sky-bg" aria-hidden="true">
@@ -695,20 +975,34 @@
 
   <!-- STEP 0: Layout Selection Screen -->
   <div id="layout-select-screen">
-    <div class="hero-badge">📸 Cloudy Photobooth 3D ✨</div>
+    <div class="click-badge">
+      <span>Just-Clickit Photo booth</span>
+      <span class="click-cursor-wrap" aria-hidden="true">
+        <span class="click-ring"></span>
+        <span class="mouse-icon">🖱️</span>
+      </span>
+    </div>
     <h1 class="hero-title">Choose Your Photo Layout</h1>
-    <p class="hero-sub">Pick a style below with a live sample preview before we open the camera ☁️</p>
+    <p class="hero-sub">Pick a style below • Prints automatically on 3.5" × 5" (2 copies) ☁️</p>
 
     <div class="sample-grid">
       <button class="sample-card" data-shots="4" data-default-layout="strip">
-        <div class="sample-frame s4">
-          <div class="sample-slot">😊</div>
-          <div class="sample-slot">✌️</div>
-          <div class="sample-slot">😎</div>
-          <div class="sample-slot">🩵</div>
+        <div class="sample-frame s4-duo">
+          <div class="sample-col">
+            <div class="sample-slot">😊</div>
+            <div class="sample-slot">✌️</div>
+            <div class="sample-slot">😎</div>
+            <div class="sample-slot">🩵</div>
+          </div>
+          <div class="sample-col">
+            <div class="sample-slot">😊</div>
+            <div class="sample-slot">✌️</div>
+            <div class="sample-slot">😎</div>
+            <div class="sample-slot">🩵</div>
+          </div>
         </div>
         <div class="sample-title">4 Strip Pictures</div>
-        <div class="sample-desc">Classic vertical 4-photo strip</div>
+        <div class="sample-desc">2 strips side-by-side on 3.5×5" • 2 copies</div>
       </button>
 
       <button class="sample-card" data-shots="6" data-default-layout="grid">
@@ -721,7 +1015,7 @@
           <div class="sample-slot">🎉</div>
         </div>
         <div class="sample-title">6 Pictures</div>
-        <div class="sample-desc">Balanced 2×3 photo collage</div>
+        <div class="sample-desc">2×3 collage on 3.5×5" • 2 copies</div>
       </button>
 
       <button class="sample-card" data-shots="8" data-default-layout="grid">
@@ -736,7 +1030,7 @@
           <div class="sample-slot">✨</div>
         </div>
         <div class="sample-title">8 Pictures</div>
-        <div class="sample-desc">Full 2×4 memory grid</div>
+        <div class="sample-desc">2×4 grid on 3.5×5" • 2 copies</div>
       </button>
     </div>
   </div>
@@ -745,7 +1039,7 @@
   <div id="permission-gate">
     <div class="permission-card">
       <h2>📸 Camera Access Required</h2>
-      <p id="permission-desc">Tap below to allow camera access and open the cloudy photobooth.</p>
+      <p id="permission-desc">Tap below to allow camera access and open Just-Clickit Photo booth.</p>
       <div id="permission-error" class="permission-error"></div>
       <button id="request-cam-btn" class="btn-3d primary">Allow Camera Access</button>
       <button id="gate-back-btn" class="btn-3d soft">← Back to Layouts</button>
@@ -797,7 +1091,7 @@
       </div>
 
       <button id="start-btn" class="btn-3d primary start-btn-big" disabled>
-        🚀 START
+        🖱️ START
       </button>
     </div>
   </div>
@@ -807,7 +1101,7 @@
   <div id="countdown">5</div>
   <div id="flash"></div>
 
-  <!-- Review Overlay after each photo (Retake or Continue) -->
+  <!-- Review Overlay after each photo -->
   <div id="review-overlay">
     <h2 id="review-title" style="font-size:1.35rem; font-weight:900;">Photo 1 Ready! 📸</h2>
     <img id="review-photo" alt="Captured photo preview" />
@@ -842,12 +1136,12 @@
           <div class="menu-section-title">Layout Style</div>
           <div style="display:flex; gap:8px;">
             <button id="layout-grid" class="btn-3d primary" style="flex:1; padding:11px;">2-Column Grid</button>
-            <button id="layout-strip" class="btn-3d soft" style="flex:1; padding:11px;">Tall Strip</button>
+            <button id="layout-strip" class="btn-3d soft" style="flex:1; padding:11px;">Double Strip (3.5×5")</button>
           </div>
         </div>
         <div>
           <div class="menu-section-title">Footer Text ✏️</div>
-          <input id="footer-text-input" class="text-input" type="text" value="CLOUDY PHOTOBOOTH" maxlength="36" />
+          <input id="footer-text-input" class="text-input" type="text" value="JUST-CLICKIT PHOTO BOOTH" maxlength="36" />
         </div>
         <label style="display:flex; align-items:center; gap:10px; font-size:0.95rem; font-weight:700; cursor:pointer;">
           <input id="show-date-toggle" type="checkbox" checked style="width:20px; height:20px;" />
@@ -865,17 +1159,69 @@
       <button id="new-session-btn" class="btn-3d primary">Done / New</button>
     </div>
     <div class="final-workspace">
-      <img id="final-print-img" alt="Final Photobooth Strip" />
+      <img id="final-print-img" alt="Final Photobooth Sheet" />
       <div class="share-panel">
         <h3 style="font-size:1.15rem; font-weight:900;">Scan QR to Save 📸</h3>
         <div id="qr-container"></div>
         <p id="qr-status" class="qr-status">Generating shareable QR code...</p>
         <div class="btn-stack">
-          <button id="print-btn" class="btn-3d primary">🖨️ Print Photo Strip</button>
+          <button id="print-btn" class="btn-3d primary">🖨️ Print Preview (3.5"×5" • 2 Copies)</button>
           <button id="download-btn" class="btn-3d cyan">⬇ Download Soft Copy</button>
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- PRINT PREVIEW MODAL -->
+  <div id="print-preview-modal">
+    <div class="preview-modal-card">
+      <h2 style="font-size:1.35rem; font-weight:900;">🖨️ Print Preview</h2>
+      <div class="paper-meta">
+        <span class="meta-pill">📐 Size: 3.5 × 5 inches</span>
+        <span class="meta-pill">📄 Copies: 2</span>
+        <span class="meta-pill" id="preview-layout-pill">🖼️ Photo Sheet</span>
+      </div>
+      <div class="sheet-pair">
+        <div class="sheet-mock">
+          <img id="preview-copy-1" alt="Copy 1 Preview" />
+          <span>Copy 1 (3.5" × 5")</span>
+        </div>
+        <div class="sheet-mock">
+          <img id="preview-copy-2" alt="Copy 2 Preview" />
+          <span>Copy 2 (3.5" × 5")</span>
+        </div>
+      </div>
+      <p style="font-size:0.84rem; color:#0369a1; font-weight:600;">
+        Browsers automatically send this to your default connected printer. Confirm in the system print dialog if prompted.
+      </p>
+      <div class="review-actions" style="width:100%;">
+        <button id="cancel-print-btn" class="btn-3d soft">Cancel</button>
+        <button id="confirm-print-btn" class="btn-3d primary">🖨️ Print Now (2 Copies)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D PRINTER ANIMATION OVERLAY -->
+  <div id="printer-3d-overlay">
+    <div class="printer-scene">
+      <div class="printer-body">
+        <div class="printer-top-slot"></div>
+        <div class="printer-brand">Just-Clickit 3D Printer</div>
+        <div class="printer-leds">
+          <span class="led" id="printer-led-1"></span>
+          <span class="led" id="printer-led-2"></span>
+        </div>
+        <div class="printer-exit-slot"></div>
+      </div>
+      <div class="paper-eject-mask">
+        <div class="ejected-sheet" id="ejected-sheet">
+          <img id="ejected-sheet-img" alt="Printing sheet" />
+        </div>
+      </div>
+    </div>
+    <h2 class="printer-status-title" id="printer-status-title">🖨️ Printing your photos...</h2>
+    <p class="printer-status-sub" id="printer-status-sub">Sending 2 copies at 3.5 × 5 inches to your connected printer.</p>
+    <button id="close-printer-btn" class="btn-3d primary" style="display:none;">Done • Close</button>
   </div>
 
   <canvas id="canvas"></canvas>
@@ -885,7 +1231,6 @@
     const sampleCards = document.querySelectorAll('.sample-card');
 
     const permissionGate = document.getElementById('permission-gate');
-    const permissionDesc = document.getElementById('permission-desc');
     const permissionError = document.getElementById('permission-error');
     const requestCamBtn = document.getElementById('request-cam-btn');
     const gateBackBtn = document.getElementById('gate-back-btn');
@@ -924,13 +1269,30 @@
 
     const finalScreen = document.getElementById('final-screen');
     const finalPrintImg = document.getElementById('final-print-img');
-    const printOnlyImg = document.getElementById('print-only-img');
+    const printCopy1 = document.getElementById('print-copy-1');
+    const printCopy2 = document.getElementById('print-copy-2');
     const qrContainer = document.getElementById('qr-container');
     const qrStatus = document.getElementById('qr-status');
     const printBtn = document.getElementById('print-btn');
     const downloadBtn = document.getElementById('download-btn');
     const backToDesignBtn = document.getElementById('back-to-design-btn');
     const newSessionBtn = document.getElementById('new-session-btn');
+
+    const printPreviewModal = document.getElementById('print-preview-modal');
+    const previewCopy1 = document.getElementById('preview-copy-1');
+    const previewCopy2 = document.getElementById('preview-copy-2');
+    const previewLayoutPill = document.getElementById('preview-layout-pill');
+    const cancelPrintBtn = document.getElementById('cancel-print-btn');
+    const confirmPrintBtn = document.getElementById('confirm-print-btn');
+
+    const printer3dOverlay = document.getElementById('printer-3d-overlay');
+    const ejectedSheet = document.getElementById('ejected-sheet');
+    const ejectedSheetImg = document.getElementById('ejected-sheet-img');
+    const printerLed1 = document.getElementById('printer-led-1');
+    const printerLed2 = document.getElementById('printer-led-2');
+    const printerStatusTitle = document.getElementById('printer-status-title');
+    const printerStatusSub = document.getElementById('printer-status-sub');
+    const closePrinterBtn = document.getElementById('close-printer-btn');
 
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -946,12 +1308,15 @@
     let finalDataUrl = '';
     let reviewResolver = null;
 
-    // Step 0: Pick 4, 6, or 8 photos
+    // 3.5 x 5 in @ 300 DPI = 1050 x 1500 px
+    const SHEET_W = 1050;
+    const SHEET_H = 1500;
+
     sampleCards.forEach(card => {
       card.addEventListener('click', () => {
         totalShots = Number(card.dataset.shots);
         selectedLayout = card.dataset.defaultLayout;
-        camLayoutBadge.textContent = totalShots === 4 ? '☁️ 4 Strip Pictures' : `☁️ ${totalShots} Pictures`;
+        camLayoutBadge.textContent = totalShots === 4 ? '☁️ 4 Strip (2-up 3.5×5")' : `☁️ ${totalShots} Pictures (3.5×5")`;
         updateLayoutToggleUI();
         layoutSelectScreen.style.display = 'none';
         boothScreen.style.display = 'flex';
@@ -976,13 +1341,14 @@
       permissionGate.style.display = 'none';
       designScreen.style.display = 'none';
       finalScreen.style.display = 'none';
+      printPreviewModal.style.display = 'none';
+      printer3dOverlay.style.display = 'none';
       layoutSelectScreen.style.display = 'flex';
     }
 
     backToLayoutsBtn.addEventListener('click', returnToLayouts);
     gateBackBtn.addEventListener('click', returnToLayouts);
 
-    // Camera handling with HTTPS check & fallback
     function showPermissionError(message) {
       permissionGate.style.display = 'flex';
       permissionError.style.display = 'block';
@@ -1017,9 +1383,7 @@
         showPermissionError('This browser does not support camera access.');
         return;
       }
-      if (currentStream) {
-        currentStream.getTracks().forEach(t => t.stop());
-      }
+      if (currentStream) currentStream.getTracks().forEach(t => t.stop());
       try {
         requestCamBtn.disabled = true;
         requestCamBtn.textContent = 'Requesting...';
@@ -1044,7 +1408,6 @@
 
     requestCamBtn.addEventListener('click', startCamera);
 
-    // Menu Controls
     function setTimer(sec, activeBtn) {
       timerSeconds = sec;
       [timer3Btn, timer5Btn, timer10Btn].forEach(b => b.classList.remove('active'));
@@ -1079,7 +1442,6 @@
       }
     });
 
-    // Capture helpers
     function runCountdown(seconds) {
       return new Promise(resolve => {
         let count = seconds;
@@ -1139,7 +1501,6 @@
       if (reviewResolver) reviewResolver('continue');
     });
 
-    // START BUTTON -> hide menu, go fullscreen, run timer + Retake/Continue
     startBtn.addEventListener('click', async () => {
       capturedFrames = [];
       boothScreen.classList.add('fullscreen-active');
@@ -1167,65 +1528,123 @@
       designScreen.style.display = 'flex';
     });
 
-    // Render Strip
-    function renderStrip() {
-      const cols = selectedLayout === 'grid' ? 2 : 1;
-      const rows = Math.ceil(capturedFrames.length / cols);
-      const photoW = selectedLayout === 'grid' ? 480 : 520;
-      const photoH = Math.round(photoW * 3 / 4);
-      const pad = 26;
-      const footerH = 98;
-      canvas.width = (cols * photoW) + ((cols + 1) * pad);
-      canvas.height = (rows * photoH) + ((rows + 1) * pad) + footerH;
+    function getThemeColors() {
+      if (selectedTheme === 'cloud-cyan') return { type: 'grad', c1: '#bae6fd', c2: '#e0f2fe', text: '#0c4a6e', sub: '#0369a1', border: '#ffffff' };
+      if (selectedTheme === 'classic-white') return { type: 'solid', c1: '#ffffff', text: '#222222', sub: '#666666', border: '#e2e8f0' };
+      if (selectedTheme === 'midnight-black') return { type: 'solid', c1: '#111113', text: '#ffffff', sub: '#aaaaaa', border: '#27272a' };
+      if (selectedTheme === 'pastel-pink') return { type: 'solid', c1: '#ffd6e0', text: '#7d1e42', sub: '#a63e64', border: '#ffffff' };
+      if (selectedTheme === 'party-neon') return { type: 'grad', c1: '#ff00cc', c2: '#333399', text: '#ffffff', sub: '#ffe6fa', border: '#ffffff' };
+      return { type: 'grad', c1: '#fff7e6', c2: '#e8cfa0', text: '#5c4014', sub: '#8c6930', border: '#d4af37' };
+    }
 
-      let textColor = '#0c4a6e', subTextColor = '#0369a1';
-      if (selectedTheme === 'cloud-cyan') {
-        const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        g.addColorStop(0, '#bae6fd'); g.addColorStop(1, '#e0f2fe');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
-      } else if (selectedTheme === 'classic-white') {
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        textColor = '#222'; subTextColor = '#666';
-      } else if (selectedTheme === 'midnight-black') {
-        ctx.fillStyle = '#111113'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        textColor = '#fff'; subTextColor = '#aaa';
-      } else if (selectedTheme === 'pastel-pink') {
-        ctx.fillStyle = '#ffd6e0'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        textColor = '#7d1e42'; subTextColor = '#a63e64';
-      } else if (selectedTheme === 'party-neon') {
-        const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        g.addColorStop(0, '#ff00cc'); g.addColorStop(1, '#333399');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        textColor = '#fff'; subTextColor = '#ffe6fa';
-      } else if (selectedTheme === 'gold-elegance') {
-        const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        g.addColorStop(0, '#fff7e6'); g.addColorStop(1, '#e8cfa0');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
-        textColor = '#5c4014'; subTextColor = '#8c6930';
+    function drawSingleStripColumn(ox, oy, sw, sh, theme, titleText, showDate, dateStr) {
+      if (theme.type === 'grad') {
+        const g = ctx.createLinearGradient(ox, oy, ox, oy + sh);
+        g.addColorStop(0, theme.c1);
+        g.addColorStop(1, theme.c2);
+        ctx.fillStyle = g;
+      } else {
+        ctx.fillStyle = theme.c1;
       }
+      ctx.fillRect(ox, oy, sw, sh);
+
+      const n = capturedFrames.length;
+      const pad = 26;
+      const footerH = 115;
+      const slotW = sw - pad * 2;
+      const slotH = Math.floor((sh - pad * (n + 1) - footerH) / Math.max(n, 1));
 
       capturedFrames.forEach((frame, idx) => {
-        const col = idx % cols, row = Math.floor(idx / cols);
-        const x = pad + col * (photoW + pad), y = pad + row * (photoH + pad);
-        if (selectedTheme === 'cloud-cyan') {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(x - 5, y - 5, photoW + 10, photoH + 10);
-        }
-        ctx.drawImage(frame, x, y, photoW, photoH);
+        const x = ox + pad;
+        const y = oy + pad + idx * (slotH + pad);
+        ctx.fillStyle = theme.border;
+        ctx.fillRect(x - 4, y - 4, slotW + 8, slotH + 8);
+        ctx.drawImage(frame, x, y, slotW, slotH);
       });
 
-      const titleText = (footerTextInput.value || 'CLOUDY PHOTOBOOTH').toUpperCase();
-      ctx.fillStyle = textColor;
-      ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.fillStyle = theme.text;
+      ctx.font = 'bold 26px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(titleText, canvas.width / 2, canvas.height - (showDateToggle.checked ? 50 : 38));
-      if (showDateToggle.checked) {
-        ctx.fillStyle = subTextColor;
-        ctx.font = '600 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        const today = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-        ctx.fillText(today, canvas.width / 2, canvas.height - 22);
+      ctx.fillText(titleText, ox + sw / 2, oy + sh - (showDate ? 58 : 42));
+
+      if (showDate) {
+        ctx.fillStyle = theme.sub;
+        ctx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.fillText(dateStr, ox + sw / 2, oy + sh - 26);
       }
-      finalDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    // Always render onto a 3.5 x 5 inch canvas (1050 x 1500)
+    function renderStrip() {
+      canvas.width = SHEET_W;
+      canvas.height = SHEET_H;
+
+      const theme = getThemeColors();
+      const titleText = (footerTextInput.value || 'JUST-CLICKIT PHOTO BOOTH').toUpperCase();
+      const showDate = showDateToggle.checked;
+      const dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+
+      // Clear sheet white
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, SHEET_W, SHEET_H);
+
+      if (selectedLayout === 'strip' || totalShots === 4 && selectedLayout === 'strip') {
+        // Two identical strips side-by-side on one 3.5 x 5" sheet
+        const halfW = SHEET_W / 2;
+        drawSingleStripColumn(0, 0, halfW, SHEET_H, theme, titleText, showDate, dateStr);
+        drawSingleStripColumn(halfW, 0, halfW, SHEET_H, theme, titleText, showDate, dateStr);
+
+        // Subtle dashed cut line down the middle
+        ctx.save();
+        ctx.strokeStyle = 'rgba(12, 74, 110, 0.35)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(halfW, 0);
+        ctx.lineTo(halfW, SHEET_H);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        // Full 3.5 x 5" collage grid
+        if (theme.type === 'grad') {
+          const g = ctx.createLinearGradient(0, 0, 0, SHEET_H);
+          g.addColorStop(0, theme.c1);
+          g.addColorStop(1, theme.c2);
+          ctx.fillStyle = g;
+        } else {
+          ctx.fillStyle = theme.c1;
+        }
+        ctx.fillRect(0, 0, SHEET_W, SHEET_H);
+
+        const cols = 2;
+        const rows = Math.ceil(capturedFrames.length / cols);
+        const pad = 34;
+        const footerH = 138;
+        const slotW = Math.floor((SHEET_W - pad * (cols + 1)) / cols);
+        const slotH = Math.floor((SHEET_H - pad * (rows + 1) - footerH) / Math.max(rows, 1));
+
+        capturedFrames.forEach((frame, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const x = pad + col * (slotW + pad);
+          const y = pad + row * (slotH + pad);
+          ctx.fillStyle = theme.border;
+          ctx.fillRect(x - 6, y - 6, slotW + 12, slotH + 12);
+          ctx.drawImage(frame, x, y, slotW, slotH);
+        });
+
+        ctx.fillStyle = theme.text;
+        ctx.font = 'bold 42px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(titleText, SHEET_W / 2, SHEET_H - (showDate ? 74 : 52));
+        if (showDate) {
+          ctx.fillStyle = theme.sub;
+          ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          ctx.fillText(dateStr, SHEET_W / 2, SHEET_H - 34);
+        }
+      }
+
+      finalDataUrl = canvas.toDataURL('image/jpeg', 0.94);
       stripPreviewImg.src = finalDataUrl;
     }
 
@@ -1244,7 +1663,8 @@
 
     toPrintBtn.addEventListener('click', async () => {
       finalPrintImg.src = finalDataUrl;
-      printOnlyImg.src = finalDataUrl;
+      printCopy1.src = finalDataUrl;
+      printCopy2.src = finalDataUrl;
       designScreen.style.display = 'none';
       finalScreen.style.display = 'flex';
       await generateShareableQR();
@@ -1252,10 +1672,61 @@
 
     backToDesignBtn.addEventListener('click', () => { finalScreen.style.display = 'none'; designScreen.style.display = 'flex'; });
     newSessionBtn.addEventListener('click', returnToLayouts);
-    printBtn.addEventListener('click', () => window.print());
+
+    // Open Print Preview Modal
+    printBtn.addEventListener('click', () => {
+      previewCopy1.src = finalDataUrl;
+      previewCopy2.src = finalDataUrl;
+      previewLayoutPill.textContent =
+        selectedLayout === 'strip'
+          ? '✂️ 2-Sided Double Strip'
+          : `🖼️ ${totalShots}-Photo Sheet`;
+      printPreviewModal.style.display = 'flex';
+    });
+
+    cancelPrintBtn.addEventListener('click', () => {
+      printPreviewModal.style.display = 'none';
+    });
+
+    // Confirm Print -> trigger 3D Printer Animation + window.print() (2 copies, 3.5x5")
+    confirmPrintBtn.addEventListener('click', () => {
+      printPreviewModal.style.display = 'none';
+      start3DPrinterSequence();
+    });
+
+    function start3DPrinterSequence() {
+      ejectedSheetImg.src = finalDataUrl;
+      ejectedSheet.classList.remove('printing');
+      void ejectedSheet.offsetWidth;
+      ejectedSheet.classList.add('printing');
+
+      printerLed1.classList.remove('green');
+      printerLed2.classList.remove('green');
+      printerStatusTitle.textContent = '🖨️ Printing your photos...';
+      printerStatusSub.textContent = 'Sending 2 copies at 3.5 × 5 inches to your connected printer.';
+      closePrinterBtn.style.display = 'none';
+      printer3dOverlay.style.display = 'flex';
+
+      setTimeout(() => {
+        window.print();
+      }, 650);
+
+      setTimeout(() => {
+        printerLed1.classList.add('green');
+        printerLed2.classList.add('green');
+        printerStatusTitle.textContent = '✅ Photos Printed!';
+        printerStatusSub.textContent = 'Your 2 copies (3.5 × 5 inches) are ready. Thank you for using Just-Clickit Photo booth!';
+        closePrinterBtn.style.display = 'inline-flex';
+      }, 2900);
+    }
+
+    closePrinterBtn.addEventListener('click', () => {
+      printer3dOverlay.style.display = 'none';
+    });
+
     downloadBtn.addEventListener('click', () => {
       const a = document.createElement('a');
-      a.download = `cloudy-photobooth-${Date.now()}.jpg`;
+      a.download = `just-clickit-photobooth-3.5x5-${Date.now()}.jpg`;
       a.href = finalDataUrl;
       a.click();
     });
@@ -1268,7 +1739,7 @@
         const formData = new FormData();
         formData.append('reqtype', 'fileupload');
         formData.append('time', '24h');
-        formData.append('fileToUpload', blob, `cloudy-photobooth-${Date.now()}.jpg`);
+        formData.append('fileToUpload', blob, `just-clickit-${Date.now()}.jpg`);
         const response = await fetch('https://litterbox.catbox.moe/resources/internals/api.php', { method: 'POST', body: formData });
         if (!response.ok) throw new Error('Upload failed');
         const imageUrl = (await response.text()).trim();
